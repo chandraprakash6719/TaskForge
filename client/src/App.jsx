@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
 
 import {
   BrowserRouter,
@@ -25,6 +26,21 @@ import {
   Search
 } from "lucide-react";
 import "./App.css";
+
+const API_URL = "https://taskforge-u4aa.onrender.com/api/tasks";
+const MEMBERS_API_URL = "https://taskforge-u4aa.onrender.com/api/members";
+const AUTH_API_URL = "https://taskforge-u4aa.onrender.com/api/auth";
+
+function normalizeTask(task) {
+  return {
+    ...task,
+    id: task._id || task.id,
+    dueDate: task.dueDate ? String(task.dueDate).slice(0, 10) : "",
+    assignedTo: task.assignedTo || "",
+    priority: task.priority || "Medium",
+    done: Boolean(task.done)
+  };
+}
 
 const initialTasks = [
   {
@@ -251,28 +267,212 @@ selectedTasks.map(task => (
 }
 
 
+function AuthScreen({ onAuthenticated }) {
+  const [isRegister, setIsRegister] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-function TaskForgeLayout() {
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: ""
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (isRegister && form.password.length < 8) {
+      setError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const endpoint = isRegister ? "register" : "login";
+
+      const response = await axios.post(
+        `${AUTH_API_URL}/${endpoint}`,
+        form
+      );
+
+      onAuthenticated(response.data);
+
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Unable to connect to server. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-decoration auth-decoration-one" />
+      <div className="auth-decoration auth-decoration-two" />
+
+      <div className="auth-card">
+        <div className="auth-brand">
+          <div className="auth-brand-icon">T</div>
+          <h1>TaskForge<span>.</span></h1>
+        </div>
+
+        <div className="auth-heading">
+          <p className="auth-eyebrow">YOUR PRODUCTIVITY WORKSPACE</p>
+          <h2>{isRegister ? "Create your account" : "Welcome back!"}</h2>
+          <p>
+            {isRegister
+              ? "Start organizing your work with TaskForge."
+              : "Sign in to continue to your workspace."}
+          </p>
+        </div>
+
+        {error && <div className="auth-error">{error}</div>}
+
+        <form onSubmit={handleSubmit} className="auth-form">
+          {isRegister && (
+            <div className="auth-field">
+              <label htmlFor="auth-name">Full Name</label>
+              <input
+                id="auth-name"
+                type="text"
+                placeholder="Enter your full name"
+                value={form.name}
+                onChange={(e) =>
+                  setForm({ ...form, name: e.target.value })
+                }
+                required
+              />
+            </div>
+          )}
+
+          <div className="auth-field">
+            <label htmlFor="auth-email">Email Address</label>
+            <input
+              id="auth-email"
+              type="email"
+              placeholder="you@example.com"
+              value={form.email}
+              onChange={(e) =>
+                setForm({ ...form, email: e.target.value })
+              }
+              required
+            />
+          </div>
+
+          <div className="auth-field">
+            <label htmlFor="auth-password">Password</label>
+
+            <div className="auth-password-wrap">
+              <input
+                id="auth-password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Enter your password"
+                value={form.password}
+                onChange={(e) =>
+                  setForm({ ...form, password: e.target.value })
+                }
+                minLength={8}
+                required
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+          </div>
+
+          <button
+            className="auth-submit"
+            type="submit"
+            disabled={loading}
+          >
+            {loading
+              ? "Please wait..."
+              : isRegister
+              ? "Create Account"
+              : "Sign In"}
+          </button>
+        </form>
+
+        <div className="auth-switch">
+          {isRegister
+            ? "Already have an account?"
+            : "Don't have an account?"}
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsRegister(!isRegister);
+              setError("");
+              setForm({ name: "", email: "", password: "" });
+            }}
+          >
+            {isRegister ? "Sign In" : "Create Account"}
+          </button>
+        </div>
+
+        <p className="auth-footer">
+          Secure authentication powered by TaskForge.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+function TaskForgeLayout({ currentUser, onLogout }) {
 const location = useLocation();
 const isTasksPage = location.pathname === "/tasks";
 const isCalendarPage = location.pathname === "/calendar";
 const isTeamPage = location.pathname === "/team";
   
 
-  // Load tasks from Local Storage when the app starts.
-  const [tasks, setTasks] = useState(() => {
-    try {
-      const savedTasks = localStorage.getItem("taskforge_tasks");
-      return savedTasks ? JSON.parse(savedTasks) : initialTasks;
-    } catch {
-      return initialTasks;
-    }
-  });
+  // Tasks are now loaded from the Express API and stored in MongoDB.
+  const [tasks, setTasks] = useState([]);
+  const [tasksLoading, setTasksLoading] = useState(true);
 
-  // Save tasks whenever the task list changes.
-  useEffect(() => {
-    localStorage.setItem("taskforge_tasks", JSON.stringify(tasks));
-  }, [tasks]);
+  
+useEffect(() => {
+  let isMounted = true;
+
+  const loadTasks = async () => {
+    try {
+      const response = await axios.get(API_URL);
+
+      if (isMounted) {
+        const apiTasks = response.data.tasks || [];
+        setTasks(apiTasks.map(normalizeTask));
+      }
+    } catch (error) {
+      console.error("Failed to load tasks from backend:", error);
+
+      if (isMounted) {
+        alert(
+          "Could not connect to TaskForge backend. Make sure the server is running on port 5000."
+        );
+      }
+    } finally {
+      if (isMounted) {
+        setTasksLoading(false);
+      }
+    }
+  };
+
+  loadTasks();
+
+  return () => {
+    isMounted = false;
+  };
+}, []);
+
 
   const [newForm, setNewForm] = useState(emptyForm);
   const [editingTask, setEditingTask] = useState(null);
@@ -282,6 +482,7 @@ const isTeamPage = location.pathname === "/team";
   const [sortBy, setSortBy] = useState("newest");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [menuOpen, setMenuOpen] = useState(false);
+
   const initialMembers = [
   {
     id: 1,
@@ -306,14 +507,8 @@ const isTeamPage = location.pathname === "/team";
   }
 ];
 
-const [members, setMembers] = useState(() => {
-  try {
-    const saved = localStorage.getItem("taskforge_members");
-    return saved ? JSON.parse(saved) : initialMembers;
-  } catch {
-    return initialMembers;
-  }
-});
+const [members, setMembers] = useState([]);
+const [membersLoading, setMembersLoading] = useState(true);
 
 const [memberSearch, setMemberSearch] = useState("");
 const [memberModalOpen, setMemberModalOpen] = useState(false);
@@ -328,9 +523,47 @@ const emptyMemberForm = {
 
 const [memberForm, setMemberForm] = useState(emptyMemberForm);
 
+// Load members from MongoDB and migrate old Local Storage members once.
+
 useEffect(() => {
-  localStorage.setItem("taskforge_members", JSON.stringify(members));
-}, [members]);
+  let isMounted = true;
+
+  const loadMembers = async () => {
+    try {
+      const response = await axios.get(MEMBERS_API_URL);
+
+      if (isMounted) {
+        setMembers(
+          (response.data.members || []).map(member => ({
+            ...member,
+            id: member._id || member.id
+          }))
+        );
+      }
+    } catch (error) {
+      console.error("Failed to load members:", error);
+
+      if (isMounted) {
+        alert(
+          error.response?.data?.message ||
+          "Could not load team members."
+        );
+      }
+    } finally {
+      if (isMounted) {
+        setMembersLoading(false);
+      }
+    }
+  };
+
+  loadMembers();
+
+  return () => {
+    isMounted = false;
+  };
+}, []);
+
+
 const openAddMember = () => {
   setEditingMember(null);
   setMemberForm(emptyMemberForm);
@@ -339,16 +572,19 @@ const openAddMember = () => {
 
 const openEditMember = (member) => {
   setEditingMember(member);
+
   setMemberForm({
     name: member.name,
     email: member.email,
     role: member.role,
     department: member.department
   });
+
   setMemberModalOpen(true);
 };
 
-const handleSaveMember = (e) => {
+// Create or update member in MongoDB.
+const handleSaveMember = async (e) => {
   e.preventDefault();
 
   if (!memberForm.name.trim() || !memberForm.email.trim()) {
@@ -356,40 +592,71 @@ const handleSaveMember = (e) => {
     return;
   }
 
-  const emailExists = members.some(
-    (member) =>
-      member.email.toLowerCase() === memberForm.email.toLowerCase() &&
-      member.id !== editingMember?.id
-  );
+  try {
+    if (editingMember) {
+      const response = await axios.put(
+        `${MEMBERS_API_URL}/${editingMember.id}`,
+        memberForm
+      );
 
-  if (emailExists) {
-    alert("This email is already registered.");
-    return;
-  }
+      const updatedMember = {
+        ...response.data.member,
+        id: response.data.member._id
+      };
 
-  if (editingMember) {
-    setMembers((prev) =>
-      prev.map((member) =>
-        member.id === editingMember.id
-          ? { ...member, ...memberForm }
-          : member
-      )
+      setMembers(prev =>
+        prev.map(member =>
+          member.id === editingMember.id ? updatedMember : member
+        )
+      );
+    } else {
+      const response = await axios.post(
+        MEMBERS_API_URL,
+        memberForm
+      );
+
+      const createdMember = {
+        ...response.data.member,
+        id: response.data.member._id
+      };
+
+      setMembers(prev => [...prev, createdMember]);
+    }
+
+    setMemberModalOpen(false);
+    setEditingMember(null);
+    setMemberForm(emptyMemberForm);
+  } catch (error) {
+    console.error("Failed to save member:", error);
+
+    alert(
+      error.response?.data?.message ||
+      "Unable to save member. Please try again."
     );
-  } else {
-    setMembers((prev) => [
-      ...prev,
-      { id: Date.now(), ...memberForm }
-    ]);
   }
-
-  setMemberModalOpen(false);
-  setEditingMember(null);
-  setMemberForm(emptyMemberForm);
 };
 
-const deleteMember = (id) => {
-  if (window.confirm("Are you sure you want to delete this member?")) {
-    setMembers((prev) => prev.filter((member) => member.id !== id));
+// Delete member from MongoDB.
+const deleteMember = async (id) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this member?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await axios.delete(`${MEMBERS_API_URL}/${id}`);
+
+    setMembers(prev =>
+      prev.filter(member => member.id !== id)
+    );
+  } catch (error) {
+    console.error("Failed to delete member:", error);
+
+    alert(
+      error.response?.data?.message ||
+      "Unable to delete member. Please try again."
+    );
   }
 };
 
@@ -435,8 +702,8 @@ function openCreateModal(date = "") {
     setIsModalOpen(true);
   }
 
-  // Create a task or update an existing task.
-  function handleSave(event) {
+  // Create a task or update an existing task through the backend API.
+  async function handleSave(event) {
     event.preventDefault();
 
     const title = newForm.title.trim();
@@ -446,50 +713,87 @@ function openCreateModal(date = "") {
       return;
     }
 
-    if (editingTask) {
-      setTasks(current =>
-        current.map(task =>
-          task.id === editingTask.id
-            ? { ...task, ...newForm, title }
-            : task
-        )
+    const payload = {
+      ...newForm,
+      title,
+      dueDate: newForm.dueDate || null,
+      done: editingTask ? Boolean(editingTask.done) : false
+    };
+
+    try {
+      if (editingTask) {
+        const response = await axios.put(
+          `${API_URL}/${editingTask.id}`,
+          payload
+        );
+
+        const updatedTask = normalizeTask(response.data.task);
+        setTasks(current =>
+          current.map(task =>
+            task.id === editingTask.id ? updatedTask : task
+          )
+        );
+      } else {
+        const response = await axios.post(API_URL, payload);
+        const createdTask = normalizeTask(response.data.task);
+        setTasks(current => [createdTask, ...current]);
+      }
+
+      setIsModalOpen(false);
+      setEditingTask(null);
+      setNewForm({ ...emptyForm });
+    } catch (error) {
+      console.error("Failed to save task:", error);
+      alert(
+        error.response?.data?.message ||
+        "Unable to save task. Please check that the backend is running."
       );
-    } else {
-      const task = {
-        id: Date.now(),
-        ...newForm,
-        title,
-        done: false
-      };
-
-      setTasks(current => [task, ...current]);
     }
-
-    setIsModalOpen(false);
-    setEditingTask(null);
-    setNewForm({ ...emptyForm });
   }
 
-  // Delete a task after confirmation.
-  function deleteTask(id) {
+  // Delete a task from MongoDB after confirmation.
+  async function deleteTask(id) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this task?"
     );
 
-    if (confirmed) {
+    if (!confirmed) return;
+
+    try {
+      await axios.delete(`${API_URL}/${id}`);
       setTasks(current => current.filter(task => task.id !== id));
+    } catch (error) {
+      console.error("Failed to delete task:", error);
+      alert(
+        error.response?.data?.message ||
+        "Unable to delete task. Please try again."
+      );
     }
   }
 
-  // Mark a task completed or pending.
-  function toggleTask(id) {
-    setTasks(current =>
-      current.map(task =>
-        task.id === id
-          ? { ...task, done: !task.done }
-          : task
-      )
-    );
+  // Mark a task completed or pending in MongoDB.
+  async function toggleTask(id) {
+    const selectedTask = tasks.find(task => task.id === id);
+    if (!selectedTask) return;
+
+    try {
+      const response = await axios.put(`${API_URL}/${id}`, {
+        done: !selectedTask.done
+      });
+
+      const updatedTask = normalizeTask(response.data.task);
+      setTasks(current =>
+        current.map(task =>
+          task.id === id ? updatedTask : task
+        )
+      );
+    } catch (error) {
+      console.error("Failed to update task status:", error);
+      alert(
+        error.response?.data?.message ||
+        "Unable to update task status. Please try again."
+      );
+    }
   }
 
   // Search tasks and apply status filters.
@@ -516,11 +820,11 @@ return matchesSearch && matchesFilter && matchesPriority;
 
  const sortedTasks = [...filteredTasks].sort((a, b) => {
   if (sortBy === "newest") {
-    return b.id - a.id;
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
   }
 
   if (sortBy === "oldest") {
-    return a.id - b.id;
+    return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
   }
 
   if (sortBy === "dueDate") {
@@ -577,6 +881,7 @@ function getDueDateStatus(dueDate, done) {
   className={({ isActive }) =>
     `nav-link ${isActive ? "active" : ""}`
   }
+    onClick={() => setMenuOpen(false)}
 >
   <LayoutDashboard size={19} /> Dashboard
 </NavLink>
@@ -585,6 +890,7 @@ function getDueDateStatus(dueDate, done) {
   className={({ isActive }) =>
     `nav-link ${isActive ? "active" : ""}`
   }
+    onClick={() => setMenuOpen(false)}
 >
   <CheckSquare size={19} /> My Tasks
 </NavLink>
@@ -593,6 +899,7 @@ function getDueDateStatus(dueDate, done) {
   className={({ isActive }) =>
     `nav-link ${isActive ? "active" : ""}`
   }
+    onClick={() => setMenuOpen(false)}
 >
   <CalendarDays size={19} /> Calendar
 </NavLink>
@@ -601,6 +908,7 @@ function getDueDateStatus(dueDate, done) {
   className={({ isActive }) =>
     `nav-link ${isActive ? "active" : ""}`
   }
+    onClick={() => setMenuOpen(false)}
 >
   <Users size={19} /> Team
 </NavLink>
@@ -611,12 +919,23 @@ function getDueDateStatus(dueDate, done) {
             <Settings size={19} /> Settings
           </a>
           <div className="profile">
-            <div className="avatar">CP</div>
-            <div>
-              <h4>Chandra Prakash</h4>
-              <p>Free Plan</p>
-            </div>
-          </div>
+  <div className="avatar">
+    {currentUser?.name?.charAt(0).toUpperCase() || "U"}
+  </div>
+
+  <div className="profile-details">
+    <h4>{currentUser?.name || "User"}</h4>
+    <p>{currentUser?.role || "Member"}</p>
+  </div>
+
+  <button
+    className="logout-btn"
+    onClick={onLogout}
+    title="Logout"
+  >
+    Logout
+  </button>
+</div>
         </div>
       </aside>
 
@@ -638,7 +957,9 @@ function getDueDateStatus(dueDate, done) {
             <button className="icon-button" aria-label="Notifications">
               <Bell />
             </button>
-            <div className="avatar">CP</div>
+            <div className="avatar">
+  {currentUser?.name?.charAt(0).toUpperCase() || "U"}
+</div>
           </div>
         </header>
 
@@ -697,6 +1018,10 @@ function getDueDateStatus(dueDate, done) {
         />
       </div>
     </div>
+
+    {membersLoading && (
+  <p>Loading team members from MongoDB...</p>
+)}
 
     <div className="team-grid">
       {filteredMembers.length === 0 ? (
@@ -840,7 +1165,7 @@ function getDueDateStatus(dueDate, done) {
   <div className="welcome">
             <div>
               <p className="date">TASK MANAGEMENT WORKSPACE</p>
-              <h1>Welcome back, Chandra 👋</h1>
+              <h1>Welcome back, {currentUser?.name || "User"} 👋</h1>
               <p className="subtitle">
                 Organize your work and achieve your goals.
               </p>
@@ -1007,7 +1332,11 @@ function getDueDateStatus(dueDate, done) {
             </div>
 
             <div className="task-list">
-              {sortedTasks.map(task => (
+              {tasksLoading ? (
+                <div className="empty">
+                  <p>Loading tasks from MongoDB...</p>
+                </div>
+              ) : sortedTasks.map(task => (
                 <div className="task-row" key={task.id}>
                   <button
                     className={`check-btn ${task.done ? "checked" : ""}`}
@@ -1086,7 +1415,7 @@ function getDueDateStatus(dueDate, done) {
                 </div>
               ))}
 
-              {filteredTasks.length === 0 && (
+              {!tasksLoading && filteredTasks.length === 0 && (
                 <div className="empty">
                   <Search size={28} />
                   <h3>No tasks found</h3>
@@ -1254,10 +1583,99 @@ function getDueDateStatus(dueDate, done) {
   );
 }
 
+
+function AppContent() {
+  const [token, setToken] = useState(
+    () => localStorage.getItem("taskforge_token")
+  );
+
+  const [currentUser, setCurrentUser] = useState(null);
+  const [checkingAuth, setCheckingAuth] = useState(
+    () => Boolean(localStorage.getItem("taskforge_token"))
+  );
+
+  useEffect(() => {
+    const verifyUser = async () => {
+      if (!token) {
+        setCurrentUser(null);
+        setCheckingAuth(false);
+        return;
+      }
+
+      
+
+      try {
+        axios.defaults.headers.common.Authorization =
+  `Bearer ${token}`;
+        const response = await axios.get(
+          `${AUTH_API_URL}/me`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
+        setCurrentUser(response.data.user);
+      } catch (error) {
+  localStorage.removeItem("taskforge_token");
+  delete axios.defaults.headers.common.Authorization;
+  setToken(null);
+  setCurrentUser(null);
+}
+      
+      finally {
+        setCheckingAuth(false);
+      }
+    };
+
+    verifyUser();
+  }, [token]);
+
+  const handleAuthenticated = (data) => {
+  localStorage.setItem("taskforge_token", data.token);
+
+  axios.defaults.headers.common.Authorization =
+    `Bearer ${data.token}`;
+
+  setToken(data.token);
+  setCurrentUser(data.user);
+};
+
+
+  const handleLogout = () => {
+  localStorage.removeItem("taskforge_token");
+  delete axios.defaults.headers.common.Authorization;
+
+  setToken(null);
+  setCurrentUser(null);
+};
+
+  if (checkingAuth) {
+    return (
+      <div className="auth-loading">
+        <div className="auth-loader" />
+        <p>Loading your workspace...</p>
+      </div>
+    );
+  }
+
+  if (!token || !currentUser) {
+    return <AuthScreen onAuthenticated={handleAuthenticated} />;
+  }
+
+  return (
+    <TaskForgeLayout
+      currentUser={currentUser}
+      onLogout={handleLogout}
+    />
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <TaskForgeLayout />
+      <AppContent />
     </BrowserRouter>
   );
 }
