@@ -49,7 +49,7 @@ const getNotifications = async (req, res) => {
   if (req.user.email) {
     try {
       await sendEmail({
-        email: req.user.email,
+        email: "chandraprakashyadav6719@gmail.com",
         subject: "TaskForge: Upcoming Task Deadline",
         message: `Hello ${req.user.name || "User"},\n\nYour task "${task.title}" is due on ${due.toLocaleDateString()}.\n\nPlease complete it on time.\n\nRegards,\nTaskForge`
       });
