@@ -30,6 +30,7 @@ import "./App.css";
 const API_URL = "https://taskforge-u4aa.onrender.com/api/tasks";
 const MEMBERS_API_URL = "https://taskforge-u4aa.onrender.com/api/members";
 const AUTH_API_URL = "https://taskforge-u4aa.onrender.com/api/auth";
+const NOTIFICATIONS_API_URL = "https://taskforge-u4aa.onrender.com/api/notifications";
 
 function normalizeTask(task) {
   return {
@@ -482,6 +483,78 @@ useEffect(() => {
   const [sortBy, setSortBy] = useState("newest");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [menuOpen, setMenuOpen] = useState(false);
+
+const [notifications, setNotifications] = useState([]);
+const [unreadCount, setUnreadCount] = useState(0);
+const [notificationOpen, setNotificationOpen] = useState(false);
+
+const loadNotifications = async () => {
+  try {
+    const response = await axios.get(NOTIFICATIONS_API_URL);
+
+    setNotifications(response.data.notifications || []);
+    setUnreadCount(response.data.unreadCount || 0);
+  } catch (error) {
+    console.error("Failed to load notifications:", error);
+  }
+};
+
+useEffect(() => {
+  loadNotifications();
+
+  const interval = setInterval(loadNotifications, 60000);
+
+  return () => clearInterval(interval);
+}, []);
+
+const markNotificationRead = async (id) => {
+  try {
+    await axios.patch(`${NOTIFICATIONS_API_URL}/${id}/read`);
+
+    setNotifications(prev =>
+      prev.map(item =>
+        item._id === id ? { ...item, isRead: true } : item
+      )
+    );
+
+    setUnreadCount(prev => Math.max(0, prev - 1));
+  } catch (error) {
+    console.error("Failed to mark notification as read:", error);
+  }
+};
+
+const markAllNotificationsRead = async () => {
+  try {
+    await axios.patch(`${NOTIFICATIONS_API_URL}/read-all`);
+
+    setNotifications(prev =>
+      prev.map(item => ({ ...item, isRead: true }))
+    );
+
+    setUnreadCount(0);
+  } catch (error) {
+    console.error("Failed to mark all as read:", error);
+  }
+};
+
+const deleteNotification = async (id) => {
+  try {
+    await axios.delete(`${NOTIFICATIONS_API_URL}/${id}`);
+
+    const deleted = notifications.find(item => item._id === id);
+
+    setNotifications(prev =>
+      prev.filter(item => item._id !== id)
+    );
+
+    if (deleted && !deleted.isRead) {
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    }
+  } catch (error) {
+    console.error("Failed to delete notification:", error);
+  }
+};
+
 
   const initialMembers = [
   {
@@ -991,9 +1064,80 @@ function getDueDateStatus(dueDate, done) {
           </div>
 
           <div className="top-actions">
-            <button className="icon-button" aria-label="Notifications">
-              <Bell />
-            </button>
+            
+<div className="notification-wrapper">
+  <button
+    className="icon-button notification-button"
+    aria-label="Notifications"
+    onClick={() => setNotificationOpen(!notificationOpen)}
+  >
+    <Bell />
+
+    {unreadCount > 0 && (
+      <span className="notification-badge">
+        {unreadCount > 99 ? "99+" : unreadCount}
+      </span>
+    )}
+  </button>
+
+  {notificationOpen && (
+    <div className="notification-panel">
+      <div className="notification-header">
+        <div>
+          <h3>Notifications</h3>
+          <p>{unreadCount} unread notifications</p>
+        </div>
+
+        {unreadCount > 0 && (
+          <button onClick={markAllNotificationsRead}>
+            Mark all read
+          </button>
+        )}
+      </div>
+
+      <div className="notification-list">
+        {notifications.length === 0 ? (
+          <div className="notification-empty">
+            <Bell size={25} />
+            <p>No notifications yet</p>
+          </div>
+        ) : (
+          notifications.map(notification => (
+            <div
+              className={`notification-item ${
+                notification.isRead ? "read" : "unread"
+              }`}
+              key={notification._id}
+            >
+              <div
+                className="notification-content"
+                onClick={() =>
+                  !notification.isRead &&
+                  markNotificationRead(notification._id)
+                }
+              >
+                <strong>{notification.title}</strong>
+                <p>{notification.message}</p>
+                <small>
+                  {new Date(notification.createdAt).toLocaleString("en-IN")}
+                </small>
+              </div>
+
+              <button
+                className="notification-delete"
+                onClick={() => deleteNotification(notification._id)}
+                aria-label="Delete notification"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  )}
+</div>
+
             <div className="avatar">
   {currentUser?.name?.charAt(0).toUpperCase() || "U"}
 </div>
