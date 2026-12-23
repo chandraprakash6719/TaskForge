@@ -864,6 +864,43 @@ function getDueDateStatus(dueDate, done) {
   return "upcoming";
 }
 
+  const completionRate = tasks.length
+    ? Math.round((completed / tasks.length) * 100)
+    : 0;
+
+  const priorityCounts = ["High", "Medium", "Low"].map(priority => ({
+    name: priority,
+    count: tasks.filter(task => (task.priority || "Medium") === priority).length
+  }));
+
+  const maxPriorityCount = Math.max(
+    1,
+    ...priorityCounts.map(item => item.count)
+  );
+
+  const upcomingTasks = tasks
+    .filter(task => !task.done && task.dueDate)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 5);
+
+  const teamProductivity = members.map(member => {
+    const assignedTasks = tasks.filter(
+      task => String(task.assignedTo || "") === String(member.id)
+    );
+
+    const doneTasks = assignedTasks.filter(task => task.done).length;
+
+    return {
+      ...member,
+      total: assignedTasks.length,
+      done: doneTasks,
+      progress: assignedTasks.length
+        ? Math.round((doneTasks / assignedTasks.length) * 100)
+        : 0
+    };
+  }).sort((a, b) => b.progress - a.progress);
+
+
   return (
     <div className="app">
       <aside className={`sidebar ${menuOpen ? "show" : ""}`}>
@@ -1221,6 +1258,143 @@ function getDueDateStatus(dueDate, done) {
             </div>
           </div>
           )}
+
+
+{!isTasksPage && !isCalendarPage && !isTeamPage && (
+  <div className="analytics-section">
+    <div className="analytics-heading">
+      <div>
+        <h2>Dashboard Analytics</h2>
+        <p>Your workspace performance at a glance.</p>
+      </div>
+      <span>Live Overview</span>
+    </div>
+
+    <div className="analytics-grid">
+      <div className="analytics-card">
+        <h3>Task Completion</h3>
+        <p className="analytics-muted">Overall progress</p>
+
+        <div className="completion-content">
+          <div
+            className="completion-ring"
+            style={{
+              background: `conic-gradient(#7655e9 ${completionRate}%, var(--border) ${completionRate}% 100%)`
+            }}
+          >
+            <div className="completion-ring-inner">
+              <strong>{completionRate}%</strong>
+              <small>Completed</small>
+            </div>
+          </div>
+
+          <div className="completion-details">
+            <p><strong>{completed}</strong> Completed</p>
+            <p><strong>{pending}</strong> Pending</p>
+            <p><strong>{tasks.length}</strong> Total Tasks</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="analytics-card">
+        <h3>Priority Distribution</h3>
+        <p className="analytics-muted">Tasks by priority</p>
+
+        <div className="priority-chart">
+          {priorityCounts.map(item => (
+            <div className="priority-chart-row" key={item.name}>
+              <div className="priority-chart-label">
+                <span>{item.name}</span>
+                <strong>{item.count}</strong>
+              </div>
+              <div className="analytics-track">
+                <div
+                  className={`analytics-fill priority-${item.name.toLowerCase()}`}
+                  style={{
+                    width: `${(item.count / maxPriorityCount) * 100}%`
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="analytics-card">
+        <h3>Completed vs Pending</h3>
+        <p className="analytics-muted">Task status breakdown</p>
+
+        <div className="status-chart">
+          <div
+            className="status-completed"
+            style={{ width: `${completionRate}%` }}
+          />
+          <div
+            className="status-pending"
+            style={{ width: `${100 - completionRate}%` }}
+          />
+        </div>
+
+        <div className="status-legend">
+          <span><i className="legend-completed" /> Completed ({completed})</span>
+          <span><i className="legend-pending" /> Pending ({pending})</span>
+        </div>
+      </div>
+
+      <div className="analytics-card">
+        <h3>Upcoming Deadlines</h3>
+        <p className="analytics-muted">Your next pending tasks</p>
+
+        <div className="deadline-list">
+          {upcomingTasks.length === 0 ? (
+            <p className="analytics-empty">No pending deadlines.</p>
+          ) : (
+            upcomingTasks.map(task => (
+              <div className="deadline-item" key={task.id}>
+                <div>
+                  <strong>{task.title}</strong>
+                  <small>{task.category || "General"}</small>
+                </div>
+                <span className={`due-badge ${getDueDateStatus(task.dueDate, task.done)}`}>
+                  {new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short"
+                  })}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="analytics-card productivity-card">
+        <h3>Team Productivity</h3>
+        <p className="analytics-muted">Member-wise task completion</p>
+
+        {teamProductivity.length === 0 ? (
+          <p className="analytics-empty">No team members added yet.</p>
+        ) : (
+          teamProductivity.map(member => (
+            <div className="productivity-item" key={member.id}>
+              <div className="productivity-info">
+                <strong>{member.name}</strong>
+                <span>{member.done}/{member.total} completed · {member.progress}%</span>
+              </div>
+              <div className="analytics-track">
+                <div
+                  className="analytics-fill productivity-fill"
+                  style={{ width: `${member.progress}%` }}
+                />
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  </div>
+)}
+
+
           {isTasksPage && (
   <div className="page-heading">
     <div>

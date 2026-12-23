@@ -1673,3 +1673,287 @@ footer {
   }
 }
 
+
+/* ================= DASHBOARD ANALYTICS ================= */
+
+.analytics-section {
+  margin: 0 0 30px;
+}
+
+.analytics-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.analytics-heading h2 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+.analytics-heading p,
+.analytics-muted {
+  color: var(--text-secondary, #9292a5);
+  font-size: 12px;
+}
+
+.analytics-heading > span {
+  color: #7655e9;
+  background: #f1edff;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.analytics-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card-bg);
+}
+
+.analytics-card h3 {
+  font-size: 16px;
+  margin-bottom: 7px;
+  color: var(--text);
+}
+
+.analytics-muted {
+  margin-bottom: 20px;
+}
+
+.completion-content {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  flex-wrap: wrap;
+}
+
+.completion-ring {
+  width: 125px;
+  height: 125px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.completion-ring-inner {
+  width: 98px;
+  height: 98px;
+  border-radius: 50%;
+  background: var(--card-bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.completion-ring-inner strong {
+  font-size: 25px;
+  color: var(--text);
+}
+
+.completion-ring-inner small {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.completion-details {
+  display: grid;
+  gap: 12px;
+}
+
+.completion-details p {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.completion-details strong {
+  color: var(--text);
+  margin-right: 5px;
+}
+
+.priority-chart {
+  display: grid;
+  gap: 19px;
+}
+
+.priority-chart-label,
+.productivity-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.analytics-track {
+  width: 100%;
+  height: 9px;
+  background: var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.analytics-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+.priority-high {
+  background: #e76c72;
+}
+
+.priority-medium {
+  background: #e9a844;
+}
+
+.priority-low {
+  background: #2caf83;
+}
+
+.status-chart {
+  display: flex;
+  height: 14px;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--border);
+  margin: 30px 0 22px;
+}
+
+.status-completed {
+  background: #2caf83;
+  transition: width 0.4s ease;
+}
+
+.status-pending {
+  background: #e9a844;
+  transition: width 0.4s ease;
+}
+
+.status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.status-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.status-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.legend-completed {
+  background: #2caf83;
+}
+
+.legend-pending {
+  background: #e9a844;
+}
+
+.deadline-list {
+  display: grid;
+  gap: 0;
+}
+
+.deadline-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.deadline-item:last-child {
+  border-bottom: 0;
+}
+
+.deadline-item > div {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.deadline-item strong {
+  font-size: 12px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.deadline-item small {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.deadline-item .due-badge {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.analytics-empty {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 15px 0;
+}
+
+.productivity-item {
+  margin-bottom: 18px;
+}
+
+.productivity-item:last-child {
+  margin-bottom: 0;
+}
+
+.productivity-info span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.productivity-fill {
+  background: #7655e9;
+}
+
+@media (max-width: 750px) {
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .analytics-card {
+    padding: 16px;
+  }
+
+  .completion-content {
+    gap: 18px;
+  }
+
+  .analytics-heading {
+    align-items: flex-start;
+  }
+}
+
+
