@@ -46,13 +46,22 @@ const getNotifications = async (req, res) => {
   upsertedCount: result.upsertedCount
 });
 
-  if (req.user.email) {
+ if (req.user.email && result.upsertedCount === 1) {
     try {
       await sendEmail({
         email: "chandraprakashyadav6719@gmail.com",
         subject: "TaskForge: Upcoming Task Deadline",
         message: `Hello ${req.user.name || "User"},\n\nYour task "${task.title}" is due on ${due.toLocaleDateString()}.\n\nPlease complete it on time.\n\nRegards,\nTaskForge`
       });
+      await Notification.updateOne(
+  { _id: result.upsertedId, user: req.user.id },
+  {
+    $set: {
+      emailSent: true,
+      emailSentAt: new Date()
+    }
+  }
+);
     } catch (emailError) {
       console.error("Email sending failed:", emailError.message);
     }

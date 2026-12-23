@@ -34,6 +34,8 @@ const notificationSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     }
+    emailSent: { type: Boolean, default: false },
+emailSentAt: { type: Date, default: null }
   },
   { timestamps: true }
 );
