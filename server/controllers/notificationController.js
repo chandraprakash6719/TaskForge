@@ -1,6 +1,7 @@
 
 const Notification = require("../models/Notification");
 const Task = require("../models/Task");
+const sendEmail = require("../utils/sendEmail");
 
 // Get notifications and generate upcoming deadline reminders
 const getNotifications = async (req, res) => {
@@ -19,27 +20,39 @@ const getNotifications = async (req, res) => {
     });
 
     for (const task of tasks) {
-      const due = new Date(task.dueDate);
-      const reminderKey = `deadline-${task._id}-${due.toISOString()}`;
+  const due = new Date(task.dueDate);
+  const reminderKey = `deadline-${task._id}-${due.toISOString()}`;
 
-      await Notification.updateOne(
-        {
-          user: req.user.id,
-          reminderKey
-        },
-        {
-          $setOnInsert: {
-            user: req.user.id,
-            title: "Upcoming Task Deadline",
-            message: `"${task.title}" is due on ${due.toLocaleDateString()}.`,
-            type: "deadline",
-            task: task._id,
-            reminderKey
-          }
-        },
-        { upsert: true }
-      );
+  const result = await Notification.updateOne(
+    {
+      user: req.user.id,
+      reminderKey
+    },
+    {
+      $setOnInsert: {
+        user: req.user.id,
+        title: "Upcoming Task Deadline",
+        message: `"${task.title}" is due on ${due.toLocaleDateString()}.`,
+        type: "deadline",
+        task: task._id,
+        reminderKey
+      }
+    },
+    { upsert: true }
+  );
+
+  if (result.upsertedCount === 1 && req.user.email) {
+    try {
+      await sendEmail({
+        email: req.user.email,
+        subject: "TaskForge: Upcoming Task Deadline",
+        message: `Hello ${req.user.name || "User"},\n\nYour task "${task.title}" is due on ${due.toLocaleDateString()}.\n\nPlease complete it on time.\n\nRegards,\nTaskForge`
+      });
+    } catch (emailError) {
+      console.error("Email sending failed:", emailError.message);
     }
+  }
+}
 
     const notifications = await Notification.find({
       user: req.user.id
