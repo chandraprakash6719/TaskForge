@@ -46,7 +46,7 @@ const getNotifications = async (req, res) => {
   upsertedCount: result.upsertedCount
 });
 
-  if (result.upsertedCount === 1 && req.user.email) {
+  if (req.user.email) {
     try {
       await sendEmail({
         email: req.user.email,
