@@ -8,34 +8,48 @@ const notificationSchema = new mongoose.Schema(
       ref: "User",
       required: true
     },
+
     title: {
       type: String,
       required: true
     },
+
     message: {
       type: String,
       required: true
     },
+
     type: {
       type: String,
       enum: ["deadline", "assignment", "general"],
       default: "general"
     },
+
     task: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Task",
       default: null
     },
+
     reminderKey: {
       type: String,
       default: null
     },
+
     isRead: {
       type: Boolean,
       default: false
+    },
+
+    emailSent: {
+      type: Boolean,
+      default: false
+    },
+
+    emailSentAt: {
+      type: Date,
+      default: null
     }
-    emailSent: { type: Boolean, default: false },
-emailSentAt: { type: Date, default: null }
   },
   { timestamps: true }
 );
