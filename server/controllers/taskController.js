@@ -1,4 +1,4 @@
-
+const Activity = require("../models/Activity");
 const mongoose = require("mongoose");
 const Task = require("../models/Task");
 const Member = require("../models/Member");
@@ -18,6 +18,19 @@ const validateAssignee = async (assignedTo, userId) => {
   });
 
   return Boolean(member);
+};
+const logActivity = async (user, task, action, message, memberName = "") => {
+  try {
+    await Activity.create({
+      user,
+      task: task?._id || null,
+      action,
+      message,
+      memberName
+    });
+  } catch (error) {
+    console.error("Activity log error:", error.message);
+  }
 };
 
 // Create assignment notification and send email once
@@ -122,6 +135,12 @@ const createTask = async (req, res) => {
 
       await notifyAssignee(task, member);
     }
+    await logActivity(
+  req.user.id,
+  task,
+  "created",
+  `Created task "${task.title}"`
+);
 
     res.status(201).json({ success: true, task });
   } catch (error) {
@@ -179,6 +198,8 @@ const updateTask = async (req, res) => {
         message: "Task not found"
       });
     }
+    const wasDone = existingTask.done;
+const oldAssignee = existingTask.assignedTo;
 
     const assignmentChanged =
       Object.prototype.hasOwnProperty.call(updates, "assignedTo") &&
@@ -186,6 +207,38 @@ const updateTask = async (req, res) => {
 
     Object.assign(existingTask, updates);
     await existingTask.save();
+    if (assignmentChanged && existingTask.assignedTo) {
+  const member = await Member.findOne({
+    _id: existingTask.assignedTo,
+    user: req.user.id
+  });
+
+  await logActivity(
+    req.user.id,
+    existingTask,
+    oldAssignee ? "reassigned" : "assigned",
+    `${oldAssignee ? "Reassigned" : "Assigned"} task "${existingTask.title}" to ${member?.name || "a team member"}`,
+    member?.name || ""
+  );
+}
+
+if (!wasDone && existingTask.done) {
+  await logActivity(
+    req.user.id,
+    existingTask,
+    "completed",
+    `Completed task "${existingTask.title}"`
+  );
+}
+
+if (!assignmentChanged && wasDone === existingTask.done) {
+  await logActivity(
+    req.user.id,
+    existingTask,
+    "updated",
+    `Updated task "${existingTask.title}"`
+  );
+}
 
     if (assignmentChanged && existingTask.assignedTo) {
       const member = await Member.findOne({
@@ -208,9 +261,10 @@ const updateTask = async (req, res) => {
   }
 };
 
+
 const deleteTask = async (req, res) => {
   try {
-    const task = await Task.findOneAndDelete({
+    const task = await Task.findOne({
       _id: req.params.id,
       user: req.user.id
     });
@@ -221,6 +275,18 @@ const deleteTask = async (req, res) => {
         message: "Task not found"
       });
     }
+
+    await logActivity(
+      req.user.id,
+      task,
+      "deleted",
+      `Deleted task "${task.title}"`
+    );
+
+    await Task.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user.id
+    });
 
     res.status(200).json({
       success: true,
@@ -233,6 +299,7 @@ const deleteTask = async (req, res) => {
     });
   }
 };
+
 
 module.exports = {
   getTasks,

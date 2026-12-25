@@ -23,7 +23,8 @@ import {
   Pencil,
   Trash2,
   X,
-  Search
+  Search,
+  Activity
 } from "lucide-react";
 import "./App.css";
 
@@ -31,6 +32,7 @@ const API_URL = "https://taskforge-u4aa.onrender.com/api/tasks";
 const MEMBERS_API_URL = "https://taskforge-u4aa.onrender.com/api/members";
 const AUTH_API_URL = "https://taskforge-u4aa.onrender.com/api/auth";
 const NOTIFICATIONS_API_URL = "https://taskforge-u4aa.onrender.com/api/notifications";
+const ACTIVITIES_API_URL = "https://taskforge-u4aa.onrender.com/api/activities";
 
 function normalizeTask(task) {
   return {
@@ -430,6 +432,7 @@ function AuthScreen({ onAuthenticated }) {
 
 
 function TaskForgeLayout({ currentUser, onLogout }) {
+const isActivityPage = location.pathname === "/activity";  
 const location = useLocation();
 const isTasksPage = location.pathname === "/tasks";
 const isCalendarPage = location.pathname === "/calendar";
@@ -483,6 +486,23 @@ useEffect(() => {
   const [sortBy, setSortBy] = useState("newest");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activities, setActivities] = useState([]);
+const [activitiesLoading, setActivitiesLoading] = useState(true);
+
+const loadActivities = async () => {
+  try {
+    const response = await axios.get(ACTIVITIES_API_URL);
+    setActivities(response.data.activities || []);
+  } catch (error) {
+    console.error("Failed to load activities:", error);
+  } finally {
+    setActivitiesLoading(false);
+  }
+};
+
+useEffect(() => {
+  loadActivities();
+}, []);
 
 const [notifications, setNotifications] = useState([]);
 const [unreadCount, setUnreadCount] = useState(0);
@@ -1022,6 +1042,17 @@ function getDueDateStatus(dueDate, done) {
 >
   <Users size={19} /> Team
 </NavLink>
+
+<NavLink
+  to="/activity"
+  className={({ isActive }) =>
+    `nav-link ${isActive ? "active" : ""}`
+  }
+  onClick={() => setMenuOpen(false)}
+>
+  <Activity size={19} /> Activity Log
+</NavLink> 
+
         </nav>
 
         <div className="sidebar-bottom">
@@ -1342,7 +1373,70 @@ function getDueDateStatus(dueDate, done) {
     )}
   </div>
 )}
-          {!isTasksPage && !isCalendarPage && !isTeamPage && (
+
+{isActivityPage && (
+  <div className="activity-page">
+    <div className="activity-header">
+      <div>
+        <p className="date">WORKSPACE / ACTIVITY</p>
+        <h1>Activity Log</h1>
+        <p className="subtitle">
+          Track everything happening in your workspace.
+        </p>
+      </div>
+
+      <button className="secondary-btn" onClick={loadActivities}>
+        Refresh
+      </button>
+    </div>
+
+    <div className="activity-card">
+      <div className="activity-card-heading">
+        <h2>Recent Activities</h2>
+        <span>{activities.length} activities</span>
+      </div>
+
+      {activitiesLoading ? (
+        <p className="activity-empty">Loading activities...</p>
+      ) : activities.length === 0 ? (
+        <div className="activity-empty">
+          <Activity size={32} />
+          <h3>No activities yet</h3>
+          <p>Create, update or complete a task to see its history here.</p>
+        </div>
+      ) : (
+        <div className="activity-list">
+          {activities.map(item => (
+            <div className="activity-item" key={item._id}>
+              <div className={`activity-icon activity-${item.action}`}>
+                <Activity size={18} />
+              </div>
+
+              <div className="activity-details">
+                <strong>{item.message}</strong>
+
+                {item.task?.title && (
+                  <p>Task: {item.task.title}</p>
+                )}
+
+                {item.memberName && (
+                  <p>Team member: {item.memberName}</p>
+                )}
+
+                <small>
+                  {new Date(item.createdAt).toLocaleString("en-IN")}
+                </small>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+)}
+
+
+          {!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && (
   <div className="welcome">
             <div>
               <p className="date">TASK MANAGEMENT WORKSPACE</p>
@@ -1359,7 +1453,7 @@ function getDueDateStatus(dueDate, done) {
         )}
 
           {/* Statistics */}
-          {!isTasksPage && !isCalendarPage && !isTeamPage && (
+          {!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && (
   <div className="stats">
             <div className="stat-card">
               <div className="stat-top">
@@ -1404,7 +1498,7 @@ function getDueDateStatus(dueDate, done) {
           )}
 
 
-{!isTasksPage && !isCalendarPage && !isTeamPage && (
+{!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && (
   <div className="analytics-section">
     <div className="analytics-heading">
       <div>

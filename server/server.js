@@ -20,6 +20,9 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/members", memberRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/notifications", notificationRoutes);
+const activityRoutes = require("./routes/activityRoutes");
+
+app.use("/api/activities", activityRoutes);
 
 // Test route
 app.get("/", (req, res) => {
