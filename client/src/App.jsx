@@ -435,6 +435,7 @@ function TaskForgeLayout({ currentUser, onLogout }) {
   const location = useLocation();
 const isActivityPage = location.pathname === "/activity";  
 const isSettingsPage = location.pathname === "/settings";
+console.log("Current path:", location.pathname, "Settings:", isSettingsPage);
 const isTasksPage = location.pathname === "/tasks";
 const isCalendarPage = location.pathname === "/calendar";
 const isTeamPage = location.pathname === "/team";
@@ -1670,7 +1671,7 @@ function getDueDateStatus(dueDate, done) {
           )}
 
 
-{!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && (
+{!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && !isSettingsPage && (
   <div className="analytics-section">
     <div className="analytics-heading">
       <div>
@@ -1832,7 +1833,7 @@ function getDueDateStatus(dueDate, done) {
   onToggleTask={toggleTask}
 />
 )}
-          {!isCalendarPage && !isTeamPage && (
+          {!isCalendarPage && !isTeamPage && !isActivityPage && !isSettingsPage && (
           <div className="task-section">
             <div className="section-heading">
               <div>
