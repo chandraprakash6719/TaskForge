@@ -432,8 +432,9 @@ function AuthScreen({ onAuthenticated }) {
 
 
 function TaskForgeLayout({ currentUser, onLogout }) {
+  const location = useLocation();
 const isActivityPage = location.pathname === "/activity";  
-const location = useLocation();
+
 const isTasksPage = location.pathname === "/tasks";
 const isCalendarPage = location.pathname === "/calendar";
 const isTeamPage = location.pathname === "/team";
