@@ -434,14 +434,22 @@ function AuthScreen({ onAuthenticated }) {
 function TaskForgeLayout({ currentUser, onLogout }) {
   const location = useLocation();
 const isActivityPage = location.pathname === "/activity";  
-
+const isSettingsPage = location.pathname === "/settings";
 const isTasksPage = location.pathname === "/tasks";
 const isCalendarPage = location.pathname === "/calendar";
 const isTeamPage = location.pathname === "/team";
+
   
 
   // Tasks are now loaded from the Express API and stored in MongoDB.
   const [tasks, setTasks] = useState([]);
+  const [profileName, setProfileName] = useState(currentUser?.name || "");
+const [currentPassword, setCurrentPassword] = useState("");
+const [newPassword, setNewPassword] = useState("");
+const [settingsMessage, setSettingsMessage] = useState("");
+const [settingsError, setSettingsError] = useState("");
+const [settingsLoading, setSettingsLoading] = useState(false);
+const [selectedTheme, setSelectedTheme] = useState(currentUser?.theme || "dark");
   const [tasksLoading, setTasksLoading] = useState(true);
 
   
@@ -498,6 +506,71 @@ const loadActivities = async () => {
     console.error("Failed to load activities:", error);
   } finally {
     setActivitiesLoading(false);
+  }
+};
+const saveProfile = async (e) => {
+  e.preventDefault();
+  setSettingsMessage("");
+  setSettingsError("");
+
+  try {
+    setSettingsLoading(true);
+
+    const response = await axios.put(`${AUTH_API_URL}/profile`, {
+      name: profileName
+    });
+
+    setSettingsMessage("Profile updated successfully!");
+    window.location.reload();
+  } catch (error) {
+    setSettingsError(
+      error.response?.data?.message || "Profile update failed."
+    );
+  } finally {
+    setSettingsLoading(false);
+  }
+};
+
+const savePassword = async (e) => {
+  e.preventDefault();
+  setSettingsMessage("");
+  setSettingsError("");
+
+  try {
+    setSettingsLoading(true);
+
+    const response = await axios.put(
+      `${AUTH_API_URL}/change-password`,
+      { currentPassword, newPassword }
+    );
+
+    setSettingsMessage(response.data.message);
+    setCurrentPassword("");
+    setNewPassword("");
+  } catch (error) {
+    setSettingsError(
+      error.response?.data?.message || "Password change failed."
+    );
+  } finally {
+    setSettingsLoading(false);
+  }
+};
+const saveTheme = async (theme) => {
+  setSettingsError("");
+  setSettingsMessage("");
+
+  try {
+    await axios.put(`${AUTH_API_URL}/theme`, { theme });
+
+    setSelectedTheme(theme);
+    localStorage.setItem("taskforge_theme", theme);
+    document.documentElement.setAttribute("data-theme", theme);
+
+    setSettingsMessage("Theme preference saved!");
+  } catch (error) {
+    setSettingsError(
+      error.response?.data?.message || "Theme update failed."
+    );
   }
 };
 
@@ -1057,9 +1130,18 @@ function getDueDateStatus(dueDate, done) {
         </nav>
 
         <div className="sidebar-bottom">
-          <a className="nav-link">
-            <Settings size={19} /> Settings
-          </a>
+      
+             <NavLink
+  to="/settings"
+  className={({ isActive }) =>
+    `nav-link ${isActive ? "active" : ""}`
+  }
+  onClick={() => setMenuOpen(false)}
+>
+  <Settings size={19} />
+  Settings
+</NavLink>
+          
           <div className="profile">
   <div className="avatar">
     {currentUser?.name?.charAt(0).toUpperCase() || "U"}
@@ -1436,8 +1518,97 @@ function getDueDateStatus(dueDate, done) {
   </div>
 )}
 
+{isSettingsPage && (
+  <div className="settings-page">
+    <div className="settings-heading">
+      <p className="date">WORKSPACE / SETTINGS</p>
+      <h1>Settings</h1>
+      <p className="subtitle">Manage your account and preferences.</p>
+    </div>
 
-          {!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && (
+    {settingsMessage && (
+      <div className="settings-success">{settingsMessage}</div>
+    )}
+
+    {settingsError && (
+      <div className="settings-error">{settingsError}</div>
+    )}
+
+    <div className="settings-card">
+      <h2>Profile Information</h2>
+      <p>Update your personal account details.</p>
+
+      <form onSubmit={saveProfile}>
+        <label>Full Name</label>
+        <input
+          value={profileName}
+          onChange={(e) => setProfileName(e.target.value)}
+          required
+        />
+
+        <label>Email Address</label>
+        <input value={currentUser?.email || ""} disabled />
+
+        <button type="submit" disabled={settingsLoading}>
+          Save Profile
+        </button>
+      </form>
+    </div>
+
+    <div className="settings-card">
+      <h2>Password & Security</h2>
+      <p>Change your account password securely.</p>
+
+      <form onSubmit={savePassword}>
+        <label>Current Password</label>
+        <input
+          type="password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          required
+        />
+
+        <label>New Password</label>
+        <input
+          type="password"
+          minLength={8}
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          required
+        />
+
+        <button type="submit" disabled={settingsLoading}>
+          Change Password
+        </button>
+      </form>
+    </div>
+
+    <div className="settings-card">
+      <h2>Appearance</h2>
+      <p>Choose your preferred workspace theme.</p>
+
+      <div className="theme-options">
+        <button
+          type="button"
+          className={selectedTheme === "dark" ? "selected" : ""}
+          onClick={() => saveTheme("dark")}
+        >
+          Dark Mode
+        </button>
+
+        <button
+          type="button"
+          className={selectedTheme === "light" ? "selected" : ""}
+          onClick={() => saveTheme("light")}
+        >
+          Light Mode
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
+          {!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && !isSettingsPage && (
   <div className="welcome">
             <div>
               <p className="date">TASK MANAGEMENT WORKSPACE</p>
@@ -1454,7 +1625,7 @@ function getDueDateStatus(dueDate, done) {
         )}
 
           {/* Statistics */}
-          {!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && (
+          {!isTasksPage && !isCalendarPage && !isTeamPage && !isActivityPage && !isSettingsPage && (
   <div className="stats">
             <div className="stat-card">
               <div className="stat-top">

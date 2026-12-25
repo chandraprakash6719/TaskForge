@@ -11,6 +11,14 @@ const generateToken = (userId) => {
   );
 };
 
+const userResponse = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  theme: user.theme || "dark"
+});
+
 // Register
 const registerUser = async (req, res) => {
   try {
@@ -51,22 +59,14 @@ const registerUser = async (req, res) => {
       password: hashedPassword
     });
 
-    const token = generateToken(user._id);
-
     return res.status(201).json({
       success: true,
       message: "Registration successful!",
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      token: generateToken(user._id),
+      user: userResponse(user)
     });
   } catch (error) {
     console.error("Registration error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Registration failed."
@@ -90,41 +90,21 @@ const loginUser = async (req, res) => {
       email: email.trim().toLowerCase()
     }).select("+password");
 
-    if (!user) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password."
       });
     }
-
-    const isMatch = await bcrypt.compare(
-      password,
-      user.password
-    );
-
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password."
-      });
-    }
-
-    const token = generateToken(user._id);
 
     return res.status(200).json({
       success: true,
       message: "Login successful!",
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      token: generateToken(user._id),
+      user: userResponse(user)
     });
   } catch (error) {
     console.error("Login error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Login failed."
@@ -135,9 +115,18 @@ const loginUser = async (req, res) => {
 // Get logged-in user
 const getMe = async (req, res) => {
   try {
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found."
+      });
+    }
+
     res.status(200).json({
       success: true,
-      user: req.user
+      user: userResponse(user)
     });
   } catch (error) {
     res.status(500).json({
@@ -147,8 +136,143 @@ const getMe = async (req, res) => {
   }
 };
 
+// Update profile
+const updateProfile = async (req, res) => {
+  try {
+    const name = req.body.name?.trim();
+
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        message: "Name is required."
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { name },
+      { new: true, runValidators: true }
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found."
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      user: userResponse(user)
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Profile update failed."
+    });
+  }
+};
+
+// Change password
+const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Both passwords are required."
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must contain at least 8 characters."
+      });
+    }
+
+    const user = await User.findById(req.user.id).select("+password");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found."
+      });
+    }
+
+    const isMatch = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: "Current password is incorrect."
+      });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 12);
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Password changed successfully."
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Password change failed."
+    });
+  }
+};
+
+// Update theme
+const updateTheme = async (req, res) => {
+  try {
+    const { theme } = req.body;
+
+    if (!["light", "dark"].includes(theme)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid theme."
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { theme },
+      { new: true, runValidators: true }
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found."
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Theme preference saved.",
+      user: userResponse(user)
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Theme update failed."
+    });
+  }
+};
+
 module.exports = {
   registerUser,
   loginUser,
-  getMe
+  getMe,
+  updateProfile,
+  changePassword,
+  updateTheme
 };
+

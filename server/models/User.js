@@ -24,6 +24,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["Admin", "Member"],
       default: "Member"
+    },
+    theme: {
+      type: String,
+      enum: ["light", "dark"],
+      default: "dark"
     }
   },
   { timestamps: true }

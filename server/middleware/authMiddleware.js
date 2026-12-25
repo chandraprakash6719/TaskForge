@@ -30,11 +30,12 @@ const protect = async (req, res, next) => {
     }
 
     req.user = {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role
-    };
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  theme: user.theme || "dark"
+};
 
     next();
   } catch (error) {
