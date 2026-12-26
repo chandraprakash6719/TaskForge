@@ -7,6 +7,9 @@ A modern, full-stack task management application designed to help individuals an
 ## Application Preview
 
 ### Dashboard
+### My Tasks
+
+![TaskForge My Tasks](screenshots/tasks.png)
 
 ![TaskForge Dashboard](screenshots/dashboard.png)
 
