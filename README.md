@@ -9,9 +9,14 @@ A modern, full-stack task management application designed to help individuals an
 ### Dashboard
 ### My Tasks
 
+### Calendar
+
+![TaskForge Calendar](screenshots/calendar.png)
+
 ![TaskForge My Tasks](screenshots/tasks.png)
 
 ![TaskForge Dashboard](screenshots/dashboard.png)
+
 
 
 **GitHub Repository:** https://github.com/chandraprakash6719/TaskForge
