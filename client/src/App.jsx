@@ -531,6 +531,28 @@ const saveProfile = async (e) => {
     setSettingsLoading(false);
   }
 };
+const saveTheme = async (theme) => {
+  setSelectedTheme(theme);
+  localStorage.setItem("taskforge_theme", theme);
+  document.documentElement.setAttribute("data-theme", theme);
+
+  setSettingsMessage("");
+  setSettingsError("");
+
+  try {
+    setSettingsLoading(true);
+
+    await axios.put(`${AUTH_API_URL}/theme`, { theme });
+
+    setSettingsMessage("Theme preference saved!");
+  } catch (error) {
+    setSettingsError(
+      error.response?.data?.message || "Theme update failed."
+    );
+  } finally {
+    setSettingsLoading(false);
+  }
+};
 
 const savePassword = async (e) => {
   e.preventDefault();
@@ -556,24 +578,9 @@ const savePassword = async (e) => {
     setSettingsLoading(false);
   }
 };
-const saveTheme = async (theme) => {
-  setSettingsError("");
-  setSettingsMessage("");
 
-  try {
-    await axios.put(`${AUTH_API_URL}/theme`, { theme });
 
-    setSelectedTheme(theme);
-    localStorage.setItem("taskforge_theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
 
-    setSettingsMessage("Theme preference saved!");
-  } catch (error) {
-    setSettingsError(
-      error.response?.data?.message || "Theme update failed."
-    );
-  }
-};
 
 useEffect(() => {
   loadActivities();
