@@ -10,6 +10,9 @@ A modern, full-stack task management application designed to help individuals an
 ### My Tasks
 
 ### Calendar
+### Team Management
+
+![TaskForge Team Management](screenshots/team.png)
 
 ![TaskForge Calendar](screenshots/calendar.png)
 
