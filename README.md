@@ -4,6 +4,13 @@ A modern, full-stack task management application designed to help individuals an
 
 **Live Demo:** https://task-forge-lac.vercel.app/
 
+## Application Preview
+
+### Dashboard
+
+![TaskForge Dashboard](screenshots/dashboard.png)
+
+
 **GitHub Repository:** https://github.com/chandraprakash6719/TaskForge
 
 ## Features
